@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-plango}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-plango}
+      POSTGRES_DB: ${POSTGRES_DB:-plango}
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  api:
+    build: ./apps/api
+    depends_on:
+      - db
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+    ports:
+      - "4000:4000"
+    command: npm run dev
+
+  web:
+    build: ./apps/web
+    depends_on:
+      - api
+    env_file:
+      - .env
+    environment:
+      VITE_API_URL: http://localhost:4000
+    ports:
+      - "5173:5173"
+    command: npm run dev -- --host
+
+volumes:
+  db_data:

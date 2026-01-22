@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  preferences  Json?
+  interests    String[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  events       Event[]
+  tasks        Task[]
+  expenses     Expense[]
+  participants Participant[]
+}
+
+enum EventType {
+  EVENT
+  TRIP
+}
+
+enum Visibility {
+  PRIVATE
+  SHARED
+  PUBLIC
+}
+
+model Event {
+  id          String      @id @default(uuid())
+  title       String
+  type        EventType
+  startDate   DateTime
+  endDate     DateTime?
+  location    String?
+  recurrence  String?
+  visibility  Visibility  @default(PRIVATE)
+  ownerId     String
+  owner       User        @relation(fields: [ownerId], references: [id])
+  tasks       Task[]
+  budgets     Budget?
+  participants Participant[]
+  expenses    Expense[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Participant {
+  id       String @id @default(uuid())
+  userId   String
+  eventId  String
+  role     String @default("viewer")
+  user     User   @relation(fields: [userId], references: [id])
+  event    Event  @relation(fields: [eventId], references: [id])
+
+  @@unique([userId, eventId])
+}
+
+model Task {
+  id        String   @id @default(uuid())
+  title     String
+  status    String   @default("pending")
+  dueDate   DateTime?
+  eventId   String
+  assigneeId String?
+  event     Event    @relation(fields: [eventId], references: [id])
+  assignee  User?    @relation(fields: [assigneeId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Budget {
+  id        String    @id @default(uuid())
+  planned   Float
+  currency  String    @default("USD")
+  eventId   String    @unique
+  event     Event     @relation(fields: [eventId], references: [id])
+  expenses  Expense[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Expense {
+  id        String   @id @default(uuid())
+  label     String
+  amount    Float
+  category  String?
+  eventId   String
+  userId    String
+  budgetId  String?
+  event     Event    @relation(fields: [eventId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+  budget    Budget?  @relation(fields: [budgetId], references: [id])
+  createdAt DateTime @default(now())
+}
